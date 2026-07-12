@@ -1,8 +1,29 @@
 'use client'
 import React, { useState, useEffect } from 'react';
 
+// --- TYPESCRIPT DEFINITIONS ---
+interface SquareProps {
+  value: string | null;
+  onSquareClick: () => void;
+  isDarkMode: boolean;
+}
+
+interface ConfettiPiece {
+  id: number;
+  left: string;
+  color: string;
+  delay: string;
+  duration: string;
+  size: string;
+}
+
+interface GraffitiProps {
+  winnerName: string;
+  winnerAvatar: string | null;
+}
+
 // 1. DUMB CHILD COMPONENT: Represents one grid box
-function Square({ value, onSquareClick, isDarkMode }) {
+function Square({ value, onSquareClick, isDarkMode }: SquareProps) {
   return (
     <button 
       onClick={onSquareClick}
@@ -11,7 +32,7 @@ function Square({ value, onSquareClick, isDarkMode }) {
         height: '85px',
         fontSize: '2.5rem',
         background: isDarkMode ? '#2d3436' : '#fff',
-        border: isDarkMode ? '4px solid #1e272e' : '#4px solid #f0f0f0',
+        border: isDarkMode ? '4px solid #1e272e' : '4px solid #f0f0f0',
         borderRadius: '12px',
         cursor: 'pointer',
         boxShadow: isDarkMode ? 'inset 0 -4px 0 #1e272e' : 'inset 0 -4px 0 #e0e0e0',
@@ -20,8 +41,8 @@ function Square({ value, onSquareClick, isDarkMode }) {
         justifyContent: 'center',
         transition: 'all 0.2s ease',
       }}
-      onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.92)'}
-      onMouseUp={(e) => e.currentTarget.style.transform = 'none'}
+      onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.92)')}
+      onMouseUp={(e) => (e.currentTarget.style.transform = 'none')}
     >
       {value}
     </button>
@@ -30,7 +51,7 @@ function Square({ value, onSquareClick, isDarkMode }) {
 
 // 2. CONFETTI ENGINE
 function ConfettiCelebration() {
-  const [pieces, setPieces] = useState([]);
+  const [pieces, setPieces] = useState<ConfettiPiece[]>([]);
 
   useEffect(() => {
     const colors = ['#ff4757', '#2ed573', '#1e90ff', '#ffa502', '#ff6b81', '#747d8c'];
@@ -74,7 +95,7 @@ function ConfettiCelebration() {
 }
 
 // 3. GRAFFITI CELEBRATION OVERLAY
-function GraffitiOverlay({ winnerName, winnerAvatar }) {
+function GraffitiOverlay({ winnerName, winnerAvatar }: GraffitiProps) {
   return (
     <div style={{
       position: 'absolute',
@@ -138,8 +159,8 @@ export default function TicTacToe() {
 
   const [isGameStarted, setIsGameStarted] = useState(false);
 
-  // Core Game Engine States
-  const [squares, setSquares] = useState(Array(9).fill(null));
+  // Core Game Engine States (Explicitly typed as an array of strings or nulls)
+  const [squares, setSquares] = useState<(string | null)[]>(Array(9).fill(null));
   const [xIsNext, setXIsNext] = useState(true);
 
   const avatarOptions = ['❌', '⭕', '🚀', '👾', '🦁', '🦖', '🦄', '👻', '🍕', '🤖'];
@@ -148,7 +169,7 @@ export default function TicTacToe() {
   const winner = winData ? winData.player : null;
   const winningLineIndex = winData ? winData.lineIndex : null;
 
-  function handleClick(index) {
+  function handleClick(index: number) {
     if (squares[index] || winner) return;
 
     const nextSquares = squares.slice();
@@ -258,8 +279,8 @@ export default function TicTacToe() {
             <button 
               onClick={() => setIsGameStarted(true)}
               style={{ padding: '15px', fontSize: '1.3rem', fontWeight: 'bold', background: '#2ed573', color: '#fff', border: 'none', borderRadius: '16px', boxShadow: '0 6px 0 #218c47', cursor: 'pointer' }}
-              onMouseDown={(e) => e.currentTarget.style.transform = 'translateY(4px)'}
-              onMouseUp={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+              onMouseDown={(e) => (e.currentTarget.style.transform = 'translateY(4px)')}
+              onMouseUp={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
             >
               LET'S PLAY! ⚔️
             </button>
@@ -329,7 +350,7 @@ export default function TicTacToe() {
   );
 }
 
-function calculateWinner(squares) {
+function calculateWinner(squares: (string | null)[]) {
   const lines = [
     [0, 1, 2], [3, 4, 5], [6, 7, 8],
     [0, 3, 6], [1, 4, 7], [2, 5, 8],
