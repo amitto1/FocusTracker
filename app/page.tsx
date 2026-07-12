@@ -26,7 +26,9 @@ interface GraffitiProps {
 function Square({ value, onSquareClick, isDarkMode }: SquareProps) {
   return (
     <button 
+      className="active-scale"
       onClick={onSquareClick}
+      onTouchStart={() => {}} // iPad touch hack
       style={{
         width: '85px',
         height: '85px',
@@ -39,10 +41,8 @@ function Square({ value, onSquareClick, isDarkMode }: SquareProps) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        transition: 'all 0.2s ease',
+        transition: 'transform 0.1s ease, background 0.3s ease',
       }}
-      onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.92)')}
-      onMouseUp={(e) => (e.currentTarget.style.transform = 'none')}
     >
       {value}
     </button>
@@ -147,10 +147,8 @@ function GraffitiOverlay({ winnerName, winnerAvatar }: GraffitiProps) {
 
 // 4. MAIN GAME COMPONENT
 export default function TicTacToe() {
-  // Theme State
   const [darkMode, setDarkMode] = useState(false);
 
-  // Setup States for Custom Avatars and Names
   const [player1Name, setPlayer1Name] = useState('Hero 1');
   const [player1Avatar, setPlayer1Avatar] = useState('❌');
   
@@ -159,7 +157,6 @@ export default function TicTacToe() {
 
   const [isGameStarted, setIsGameStarted] = useState(false);
 
-  // Core Game Engine States (Explicitly typed as an array of strings or nulls)
   const [squares, setSquares] = useState<(string | null)[]>(Array(9).fill(null));
   const [xIsNext, setXIsNext] = useState(true);
 
@@ -171,7 +168,6 @@ export default function TicTacToe() {
 
   function handleClick(index: number) {
     if (squares[index] || winner) return;
-
     const nextSquares = squares.slice();
     nextSquares[index] = xIsNext ? player1Avatar : player2Avatar;
     setSquares(nextSquares);
@@ -210,6 +206,12 @@ export default function TicTacToe() {
       paddingTop: '20px'
     }}>
       
+      {/* GLOBAL CSS FOR IPAD TOUCH ANIMATIONS */}
+      <style>{`
+        .active-scale:active { transform: scale(0.92) !important; }
+        .active-bounce:active { transform: translateY(4px) !important; }
+      `}</style>
+
       {/* THEME TOGGLE BUTTON */}
       <button 
         onClick={() => setDarkMode(!darkMode)}
@@ -231,7 +233,7 @@ export default function TicTacToe() {
       {/* PHASE 1: SETUP WINDOW */}
       {!isGameStarted ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: '20px', fontFamily: '"Comic Sans MS", sans-serif', padding: '10px' }}>
-          <h2 style={{ fontSize: '2.5rem', marginBottom: '25px', color: '#FFB22C', textShadow: darkMode ? '2px 2px 0px #000' : '2px 2px 0px #333' }}>🎮 Choose Your Hero!</h2>
+          <h2 style={{ fontSize: '2.5rem', marginBottom: '25px', color: '#FFB22C', textShadow: darkMode ? '2px 2px 0px #000' : '2px 2px 0px #333', textAlign: 'center' }}>🎮 Choose Your Hero!</h2>
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: '25px', width: '320px' }}>
             <div style={{ background: darkMode ? '#2d3436' : '#FFF7D6', padding: '15px', borderRadius: '16px', border: darkMode ? '3px solid #7f8c8d' : '3px solid #FFDE4D', color: darkMode ? '#fff' : '#000' }}>
@@ -277,10 +279,10 @@ export default function TicTacToe() {
             </div>
 
             <button 
+              className="active-bounce"
               onClick={() => setIsGameStarted(true)}
-              style={{ padding: '15px', fontSize: '1.3rem', fontWeight: 'bold', background: '#2ed573', color: '#fff', border: 'none', borderRadius: '16px', boxShadow: '0 6px 0 #218c47', cursor: 'pointer' }}
-              onMouseDown={(e) => (e.currentTarget.style.transform = 'translateY(4px)')}
-              onMouseUp={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+              onTouchStart={() => {}} // iPad touch hack
+              style={{ padding: '15px', fontSize: '1.3rem', fontWeight: 'bold', background: '#2ed573', color: '#fff', border: 'none', borderRadius: '16px', boxShadow: '0 6px 0 #218c47', cursor: 'pointer', transition: 'transform 0.1s ease' }}
             >
               LET'S PLAY! ⚔️
             </button>
@@ -291,7 +293,7 @@ export default function TicTacToe() {
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', fontFamily: '"Comic Sans MS", sans-serif' }}>
           {winner && <ConfettiCelebration />}
 
-          <h2 style={{ fontSize: '2rem', color: winner ? '#2ed573' : (darkMode ? '#fff' : '#333'), marginBottom: '20px', textShadow: darkMode ? '1px 1px 0px #000' : '1px 1px 0px #eee' }}>{status}</h2>
+          <h2 style={{ fontSize: '2rem', color: winner ? '#2ed573' : (darkMode ? '#fff' : '#333'), marginBottom: '20px', textShadow: darkMode ? '1px 1px 0px #000' : '1px 1px 0px #eee', textAlign: 'center' }}>{status}</h2>
           
           <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(3, 85px)', background: darkMode ? '#2d3436' : '#f0f0f0', padding: '8px', borderRadius: '20px', border: darkMode ? '4px solid #7f8c8d' : '4px solid #ddd' }}>
             
@@ -323,23 +325,27 @@ export default function TicTacToe() {
             )}
           </div>
           
-          <div style={{ display: 'flex', gap: '15px', marginTop: '35px' }}>
+          <div style={{ display: 'flex', gap: '15px', marginTop: '35px', flexWrap: 'wrap', justifyContent: 'center' }}>
             {(winner || !squares.includes(null)) && (
               <button 
+                className="active-bounce"
                 onClick={() => { setSquares(Array(9).fill(null)); setXIsNext(true); }}
-                style={{ padding: '12px 24px', fontSize: '1.1rem', fontWeight: 'bold', background: '#FFB22C', color: '#fff', border: 'none', borderRadius: '12px', boxShadow: '0 4px 0 #B57C00', cursor: 'pointer' }}
+                onTouchStart={() => {}}
+                style={{ padding: '12px 24px', fontSize: '1.1rem', fontWeight: 'bold', background: '#FFB22C', color: '#fff', border: 'none', borderRadius: '12px', boxShadow: '0 4px 0 #B57C00', cursor: 'pointer', transition: 'transform 0.1s ease' }}
               >
                 Play Again! 🔄
               </button>
             )}
             
             <button 
+              className="active-bounce"
               onClick={() => {
                 setSquares(Array(9).fill(null));
                 setXIsNext(true);
                 setIsGameStarted(false); 
               }}
-              style={{ padding: '12px 24px', fontSize: '1.1rem', fontWeight: 'bold', background: '#b2bec3', color: '#fff', border: 'none', borderRadius: '12px', boxShadow: '0 4px 0 #636e72', cursor: 'pointer' }}
+              onTouchStart={() => {}}
+              style={{ padding: '12px 24px', fontSize: '1.1rem', fontWeight: 'bold', background: '#b2bec3', color: '#fff', border: 'none', borderRadius: '12px', boxShadow: '0 4px 0 #636e72', cursor: 'pointer', transition: 'transform 0.1s ease' }}
             >
               Pick New Characters ⚙️
             </button>
