@@ -1,102 +1,121 @@
 'use client'
-import { useState, useEffect } from 'react';
 
-function App() {
-  const [profile, setProfile] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [searchInput, setSearchInput] = useState('');
-  const [error, setError] = useState(null);
-  // TODO 1: Create a new state variable called 'error' and a setter called 'setError'. 
-  // Set its initial value to 'null'.
+import { useState, useEffect } from "react";
 
+export default function App() {
+  const [input, setInput] = useState('');
+  // 1. State to hold our API data and loading status
+  const [advice, setAdvice] = useState('');
+  const [loading, setLoading] = useState(true);
 
-  const fetchGitHubUser = async (username) => {
-    setIsLoading(true);
-    // TODO 2: Whenever we start a new search, we need to clear out any old errors.
-    // Set your error state back to 'null' right here before the try block starts.
-    setError(null);
+  const [task, setTask] = useState([]);
 
+  // Load saved tasks from localStorage on client mount
+  useEffect(() => {
+    const savedTasks = localStorage.getItem('focus_tasks');
+    if (savedTasks) {
+      setTask(JSON.parse(savedTasks));
+    }
+  }, []);
 
+  // Save tasks to localStorage
+  useEffect(() => {
+    localStorage.setItem('focus_tasks', JSON.stringify(task));
+  }, [task]);
+
+  // 2. NEW: useEffect to fetch data from an external API!
+  async function fetchAdvice() {
     try {
-      const response = await fetch(`https://api.github.com/users/${username}`);
-
-      // The fetch worked, but GitHub might be saying "User not found" (404)
-      if (!response.ok) {
-        throw new Error("User not found!");
-      }
-
+      const response = await fetch('https://api.adviceslip.com/advice', {
+        cache: 'no-cache'
+      });
       const data = await response.json();
-      setProfile(data);
-    } catch (err) {
-      // TODO 3: The API failed or the user wasn't found. 
-      // Update your error state with the message from the 'err' object (err.message).
-      setError(err.message);
-
+      setAdvice(data.slip.advice); // Extract the advice string from JSON
+    } catch (error) {
+      setAdvice("Focus on one thing at a time."); // Fallback if API fails
     } finally {
-      setIsLoading(false);
+      setLoading(false); // Stop loading spinner/text
     }
-  };
+  }
+  useEffect(() => {
+    fetchAdvice();
+  }, []); // Empty [] means: "Run this code ONCE when the app loads"
 
-  // useEffect(() => {
-  //   fetchGitHubUser('');
-  // }, []);
 
-  const handleSearch = (e) => {
+  function handleClick(e) {
     e.preventDefault();
-    if (searchInput.trim() !== '') {
-      fetchGitHubUser(searchInput);
-    }
-  };
+    if (!input.trim()) return;
 
-  
+    const newTask = {
+      id: Date.now(),
+      text: input,
+      isCompleted: false
+    }
+
+    setTask([...task, newTask]);
+    setInput('');
+  }
+
+  function deleteTask(idx) {
+    setTask(task.filter((_, index) => index !== idx));
+  }
+
+  function toggleTask(id) {
+    setTask(task.map((item) => {
+      if (item.id === id) {
+        return { ...item, isCompleted: !item.isCompleted };
+      }
+      return item;
+    }));
+  }
 
   return (
     <div style={{ padding: '20px', fontFamily: 'sans-serif' }}>
-      <h1 style={{textAlign: 'center'}}>GitHub Dev Card</h1>
+      <h2>Focus Tracker</h2>
 
-      {/* 1. THE MAIN FLOOR: The Search Bar is ALWAYS drawn first */}
-      <form onSubmit={handleSearch} style={{ display: 'flex', justifyContent: 'center', marginBottom: '40px' }}>
+      {/* Display API Advice */}
+      <blockquote style={{ fontStyle: 'italic', background: '#f4f4f4', padding: '10px', borderRadius: '5px' }}>
+        💡 {loading ? "Fetching daily motivation..." : `"${advice}"`}
+      </blockquote>
+
+      <button onClick={fetchAdvice}>Refresh</button>
+
+      <h3>Tasks Left: {task.filter(t => !t.isCompleted).length}</h3>
+
+      <form onSubmit={handleClick}>
         <input
           type="text"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Enter GitHub username"
-          style={{ padding: '8px', marginRight: '10px', width: '200px' }}
+          placeholder="Task 1.."
+          value={input}
+          onChange={e => setInput(e.target.value)}
         />
-        <button type="submit" style={{ padding: '8px 16px', cursor: 'pointer' }}>
-          Search
-        </button>
+        <button type="submit">Add</button>
       </form>
 
-
-      {/* 2. THE VIP SECTIONS (Conditional Rendering) */}
-
-      {/* If isLoading is true AND ONLY IF it is true, draw the loading text */}
-      {isLoading && <h2>Loading profile... ⏳</h2>}
-
-      {/* If error has text in it, draw the red error message */}
-      {error && <h2 style={{ color: 'red' }}>Error: {error}</h2>}
-
-      {/* If there is NO profile, NO error, and it is NOT loading, draw the Welcome message */}
-      {!profile && !error && !isLoading && (
-        <div style={{ textAlign: 'center', marginTop: '40px' }}>
-          <h2>Welcome to the Dev Finder 🚀</h2>
-          <p>Type a GitHub username above to pull their stats.</p>
-        </div>
-      )}
-
-      {/* If we HAVE a profile, NO error, and NOT loading, draw the actual Card */}
-      {profile && !isLoading && !error && (
-        <div style={{ border: '1px solid #ccc', padding: '20px', borderRadius: '8px', maxWidth: '300px', margin: '0 auto' }}>
-          <img src={profile.avatar_url} alt="Avatar" style={{ width: '100px', borderRadius: '50%' }} />
-          <h2>{profile.name}</h2>
-          <p><strong>Bio:</strong> {profile.bio || 'No bio available'}</p>
-          <p><strong>Public Repos:</strong> {profile.public_repos}</p>
-        </div>
-      )}
-
+      <ul>
+        {task.map((item, index) => (
+          <li
+            key={item.id}
+            onClick={() => toggleTask(item.id)}
+            style={{
+              textDecoration: item.isCompleted ? 'line-through' : 'none',
+              cursor: 'pointer',
+              marginBottom: '8px'
+            }}
+          >
+            {item.text}
+            <button
+              style={{ marginLeft: '10px' }}
+              onClick={(e) => {
+                e.stopPropagation();
+                deleteTask(index);
+              }}
+            >
+              Delete
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
-  );
+  )
 }
-
-export default App;
